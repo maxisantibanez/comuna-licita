@@ -37,7 +37,7 @@ PREFIJOS = {"I", "ILUSTRE", "ILUSTE", "ILTRE", "MUNICIPALIDAD", "DE", "LA", "COM
 def clasificar(nombre):
     w = norm(nombre)
     txt = " ".join(w)
-    if "CORPORACION" in w:
+    if "CORPORACION" in w and "MUNIC" in txt:
         tipo = "corporacion"
     elif "MUNICIPALIDAD" in w:
         tipo = "municipalidad"

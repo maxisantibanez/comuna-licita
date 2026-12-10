@@ -32,13 +32,25 @@ function boleta(c, { grande = false, nueva = false } = {}) {
       <dt>Ofertas</dt><dd>${c.total_ofertas ?? "—"}${c.ofertas_provisionales && ["publicada", "cerrada"].includes(c.estado) ? " (provisional)" : ""}</dd>
       <dt>Publicada</dt><dd>${fecha(c.fecha_publicacion)}</dd>
       <dt>Comprador</dt><dd>${esc(c.institucion_nombre)}</dd>
+      ${c.proveedor_nombre ? `<dt>Proveedor</dt><dd>${esc(c.proveedor_nombre)}</dd>` : ""}
     </dl>
+    ${c.productos?.length ? `<hr><ul class="productos">${c.productos.slice(0, 4).map((p) => `<li><span>${esc(p.nombre)}</span><span>${p.cantidad ?? ""} ${esc(p.unidad ?? "")}</span></li>`).join("")}</ul>` : ""}
+    ${c.productos ? "" : `<button class="investigar" type="button" data-investigar="${esc(c.codigo)}">Investigar esta compra</button>`}
     <div class="codigo"><span>${esc(c.codigo)}</span><button class="copiar" type="button" data-copiar="${esc(c.codigo)}" title="Búscalo en mercadopublico.cl">copiar código</button></div>
   </article>`;
 }
 const esqueletos = (n) => Array.from({ length: n }, () => `<div class="boleta esqueleto"></div>`).join("");
 
 document.addEventListener("click", async (e) => {
+  const inv = e.target.closest("[data-investigar]");
+  if (inv) {
+    inv.disabled = true;
+    inv.textContent = "Pidiendo detalle…";
+    const { error } = await sb.from("solicitudes_detalle").insert({ codigo: inv.dataset.investigar });
+    inv.textContent = !error ? "En cola · llega solo en unos segundos" : error.code === "23505" ? "Ya pedida · llega sola" : "Hay muchas solicitudes, intenta en un rato";
+    if (error && error.code !== "23505") inv.disabled = false;
+    return;
+  }
   const b = e.target.closest("[data-copiar]");
   if (!b) return;
   await navigator.clipboard.writeText(b.dataset.copiar);
@@ -158,4 +170,9 @@ sb.channel("compras").on("postgres_changes", { event: "INSERT", schema: "public"
   $("feed").insertAdjacentHTML("afterbegin", boleta(c, { nueva: true }));
   [...$("feed").children].slice(12).forEach((x) => x.remove());
   refrescar();
-}).on("postgres_changes", { event: "UPDATE", schema: "public", table: "compras" }, refrescar).subscribe();
+}).on("postgres_changes", { event: "UPDATE", schema: "public", table: "compras" }, ({ new: c }) => {
+  document.querySelectorAll(`.boleta[data-codigo="${CSS.escape(c.codigo)}"]`).forEach((el) => {
+    el.outerHTML = boleta(c, { grande: el.classList.contains("grande"), nueva: true });
+  });
+  refrescar();
+}).subscribe();

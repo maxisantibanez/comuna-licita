@@ -108,3 +108,10 @@ footer strong { color: var(--cream); }
   .boleta.grande { padding: 22px 20px calc(22px + var(--z)); }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.investigar { display: block; width: 100%; margin-top: 14px; font: 700 .85rem var(--sans); color: var(--paper); background: var(--ink); border: 0; border-radius: 10px; padding: 11px; cursor: pointer; transition: background .2s; }
+.investigar:hover:not(:disabled) { background: var(--accent); color: var(--ink); }
+.investigar:disabled { background: var(--paper-2); color: var(--ink-2); cursor: default; }
+.productos { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: .78rem; }
+.productos li { display: flex; justify-content: space-between; gap: 10px; }
+.productos li span:first-child { overflow-wrap: anywhere; }
+.productos li span:last-child { white-space: nowrap; color: var(--ink-2); }
