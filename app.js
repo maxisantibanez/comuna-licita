@@ -20,6 +20,18 @@ const fecha = (f) => f ? new Date(f.replace(" ", "T")).toLocaleString("es-CL", {
 const SEMANA = (() => { const d = new Date(); d.setDate(d.getDate() - 6); return d.toLocaleDateString("sv-SE"); })();
 const muniSemana = () => sb.from("compras").select("*").eq("tipo_institucion", "municipalidad").gte("fecha_publicacion", SEMANA);
 
+const solicitudes = new Map();
+function investigacion(c) {
+  const adj = c.estado === "proveedor_seleccionado";
+  if (c.productos) return adj
+    ? `<p class="resultado">Detalle listo${c.proveedor_nombre ? "" : " · sin proveedor informado"}</p>`
+    : `<p class="resultado">Aún sin proveedor seleccionado · ${c.total_ofertas ?? 0} ofertas</p>`;
+  const st = solicitudes.get(c.codigo);
+  if (st === "pendiente") return `<button class="investigar${adj ? "" : " sec"}" type="button" disabled>En cola · llega sola en segundos</button>`;
+  if (st === "error") return `<p class="resultado">No pudimos traer el detalle. Intenta más tarde.</p>`;
+  return `<button class="investigar${adj ? "" : " sec"}" type="button" data-investigar="${esc(c.codigo)}">${adj ? "Investigar esta compra" : "Ver detalle"}</button>`;
+}
+
 function boleta(c, { grande = false, nueva = false } = {}) {
   return `<article class="boleta${grande ? " grande" : ""}${nueva ? " nueva" : ""}" data-codigo="${esc(c.codigo)}"><div class="papel">
     <div class="top"><span>${esc(c.comuna ?? "RM")}</span><span class="estado ${esc(c.estado)}">${ESTADOS[c.estado] ?? esc(c.estado)}</span></div>
@@ -35,7 +47,7 @@ function boleta(c, { grande = false, nueva = false } = {}) {
       ${c.proveedor_nombre ? `<dt>Proveedor</dt><dd>${esc(c.proveedor_nombre)}</dd>` : ""}
     </dl>
     ${c.productos?.length ? `<hr><ul class="productos">${c.productos.slice(0, 4).map((p) => `<li><span>${esc(p.nombre)}</span><span>${p.cantidad ?? ""} ${esc(p.unidad ?? "")}</span></li>`).join("")}</ul>` : ""}
-    ${c.productos ? "" : `<button class="investigar" type="button" data-investigar="${esc(c.codigo)}">Investigar esta compra</button>`}
+    ${investigacion(c)}
     <div class="codigo"><span>${esc(c.codigo)}</span><button class="copiar" type="button" data-copiar="${esc(c.codigo)}" title="Búscalo en mercadopublico.cl">copiar código</button></div>
   </div></article>`;
 }
@@ -47,7 +59,8 @@ document.addEventListener("click", async (e) => {
     inv.disabled = true;
     inv.textContent = "Pidiendo detalle…";
     const { error } = await sb.from("solicitudes_detalle").insert({ codigo: inv.dataset.investigar });
-    inv.textContent = !error ? "En cola · llega solo en unos segundos" : error.code === "23505" ? "Ya pedida · llega sola" : "Hay muchas solicitudes, intenta en un rato";
+    if (!error || error.code === "23505") solicitudes.set(inv.dataset.investigar, solicitudes.get(inv.dataset.investigar) ?? "pendiente");
+    inv.textContent = !error ? "En cola · llega sola en segundos" : error.code === "23505" ? "Ya pedida · llega sola" : "Hay muchas solicitudes, intenta en un rato";
     if (error && error.code !== "23505") inv.disabled = false;
     return;
   }
@@ -197,6 +210,8 @@ $("q").oninput = () => { clearTimeout(tb); tb = setTimeout(buscar, 350); };
 $("f-estado").onchange = $("f-presupuesto").onchange = buscar;
 document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { $("q").value = b.dataset.q; buscar(); }));
 
+const { data: sol } = await sb.from("solicitudes_detalle").select("codigo,estado");
+(sol ?? []).forEach((s) => solicitudes.set(s.codigo, s.estado));
 cargarTotales(); cargarDestacada(); cargarFeed(); cargarResumen(); desdeUrl();
 
 // ---------- Realtime ----------
@@ -212,4 +227,8 @@ sb.channel("compras").on("postgres_changes", { event: "INSERT", schema: "public"
     el.outerHTML = boleta(c, { grande: el.classList.contains("grande"), nueva: true });
   });
   refrescar();
+}).on("postgres_changes", { event: "*", schema: "public", table: "solicitudes_detalle" }, ({ new: s }) => {
+  if (!s?.codigo) return;
+  solicitudes.set(s.codigo, s.estado);
+  if (s.estado === "error") document.querySelectorAll(`.boleta[data-codigo="${CSS.escape(s.codigo)}"] .investigar`).forEach((b) => (b.outerHTML = `<p class="resultado">No pudimos traer el detalle. Intenta más tarde.</p>`));
 }).subscribe();

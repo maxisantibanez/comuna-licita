@@ -193,3 +193,6 @@ footer strong { color: var(--tinta); }
   .mascota { width: 88px; top: 64px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .subraya path, .circulo path { stroke-dashoffset: 0; } }
+.investigar.sec { background: var(--blanco); color: var(--tinta); font: 700 .78rem var(--mono); letter-spacing: 0; text-transform: none; box-shadow: 2px 2px 0 var(--tinta); padding: 7px; }
+.investigar.sec:hover:not(:disabled) { background: var(--amarillo); color: var(--tinta); }
+.resultado { margin: 14px 0 0; font: 700 .8rem var(--mono); background: var(--amarillo); border: 2px solid var(--tinta); padding: 6px 10px; }

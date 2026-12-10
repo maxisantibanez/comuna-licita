@@ -36,7 +36,12 @@ def main():
     hechos = sb.table("solicitudes_detalle").select("id", count="exact").neq("estado", "pendiente").execute().count or 0
     print(f"Cola de detalles: {hechos} ya atendidos, tope {TOPE}")
     while hechos < TOPE:
-        cola = sb.table("solicitudes_detalle").select("*").eq("estado", "pendiente").order("creada_en").limit(1).execute().data
+        try:
+            cola = sb.table("solicitudes_detalle").select("*").eq("estado", "pendiente").order("creada_en").limit(1).execute().data
+        except Exception as e:
+            print(mask(f"  sin red ({e}); reintento en 5 s"))
+            time.sleep(5)
+            continue
         if not cola:
             time.sleep(3)
             continue
@@ -47,7 +52,12 @@ def main():
             ok = atender(s["codigo"])
         except Exception as e:
             print(mask(f"  error {s['codigo']}: {e}"))
-        sb.table("solicitudes_detalle").update({"estado": "listo" if ok else "error"}).eq("id", s["id"]).execute()
+        for _ in range(5):
+            try:
+                sb.table("solicitudes_detalle").update({"estado": "listo" if ok else "error"}).eq("id", s["id"]).execute()
+                break
+            except Exception:
+                time.sleep(5)
         hechos += 1
         print(f"{s['codigo']}: {'listo' if ok else 'error'} en {time.time()-t:.1f}s ({hechos}/{TOPE}, solicitudes {cargar.requests_hechas})")
         time.sleep(max(0, 3 - (time.time() - t)))
