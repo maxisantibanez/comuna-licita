@@ -32,9 +32,9 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 2px; 
 .hero-grid { display: grid; grid-template-columns: 1fr auto; gap: 24px; align-items: center; }
 .mascota { width: clamp(150px, 24vw, 300px); height: auto; transform: rotate(4deg); animation: saluda 4s ease-in-out infinite; }
 @keyframes saluda { 50% { transform: rotate(-2deg) translateY(-6px); } }
-h1 { font: 400 clamp(3.2rem, 10vw, 7rem)/.92 var(--display); text-transform: uppercase; letter-spacing: -0.01em; margin: 40px 0 22px; max-width: 11ch; text-wrap: balance; }
+h1 { font: 400 clamp(3.2rem, 10vw, 7rem)/1.02 var(--display); text-transform: uppercase; letter-spacing: -0.01em; margin: 40px 0 22px; max-width: 11ch; text-wrap: balance; }
 .subraya, .circulo { position: relative; display: inline-block; white-space: nowrap; }
-.subraya svg { position: absolute; left: -2%; bottom: -.12em; width: 104%; height: .22em; overflow: visible; }
+.subraya svg { position: absolute; left: -2%; bottom: -.02em; width: 104%; height: .22em; overflow: visible; }
 .subraya path { fill: none; stroke: var(--rojo); stroke-width: 7; stroke-linecap: round; }
 .circulo { color: var(--azul); }
 .circulo svg { position: absolute; left: -8%; top: -2%; width: 116%; height: 112%; overflow: visible; pointer-events: none; }
@@ -90,7 +90,7 @@ h3 { font: 400 1.5rem var(--display); text-transform: uppercase; letter-spacing:
 .copiar:active { transform: translate(2px, 2px); box-shadow: none; }
 
 /* Timbre de goma */
-.estado { display: inline-block; padding: 3px 9px 2px; font: 700 .78rem var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 3px double currentColor; border-radius: 4px; transform: rotate(-8deg); opacity: .9; mix-blend-mode: multiply; }
+.estado { display: inline-block; padding: 3px 9px 2px; font: 700 .78rem var(--mono); letter-spacing: .1em; text-transform: uppercase; border: 3px double currentColor; border-radius: 4px; transform: rotate(-8deg); background: rgba(255,255,255,.6); }
 .estado.proveedor_seleccionado { color: var(--azul); transform: rotate(6deg); }
 .estado.publicada { color: var(--rojo); }
 .estado.cerrada { color: var(--tinta); transform: rotate(-4deg); }
