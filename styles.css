@@ -196,3 +196,6 @@ footer strong { color: var(--tinta); }
 .investigar.sec { background: var(--blanco); color: var(--tinta); font: 700 .78rem var(--mono); letter-spacing: 0; text-transform: none; box-shadow: 2px 2px 0 var(--tinta); padding: 7px; }
 .investigar.sec:hover:not(:disabled) { background: var(--amarillo); color: var(--tinta); }
 .resultado { margin: 14px 0 0; font: 700 .8rem var(--mono); background: var(--amarillo); border: 2px solid var(--tinta); padding: 6px 10px; }
+.fijas-wrap { display: none; margin-bottom: 34px; padding: 18px; border: 3px dashed var(--azul); background: rgba(21, 70, 214, .06); }
+.fijas-wrap:has(.boleta) { display: block; }
+.fijas-t { margin: 0 0 16px; font: 700 .85rem var(--mono); color: var(--azul); text-transform: uppercase; letter-spacing: .04em; }

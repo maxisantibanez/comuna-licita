@@ -58,6 +58,8 @@ document.addEventListener("click", async (e) => {
   if (inv) {
     inv.disabled = true;
     inv.textContent = "Pidiendo detalle…";
+    const card = inv.closest("#feed .boleta");
+    if (card) { $("fijas").prepend(card); card.classList.add("nueva"); $("fijas").scrollIntoView({ behavior: "smooth", block: "nearest" }); }
     const { error } = await sb.from("solicitudes_detalle").insert({ codigo: inv.dataset.investigar });
     if (!error || error.code === "23505") solicitudes.set(inv.dataset.investigar, solicitudes.get(inv.dataset.investigar) ?? "pendiente");
     inv.textContent = !error ? "En cola · llega sola en segundos" : error.code === "23505" ? "Ya pedida · llega sola" : "Hay muchas solicitudes, intenta en un rato";
