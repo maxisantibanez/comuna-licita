@@ -65,7 +65,11 @@ async function cargarTotales() {
     $("contador-texto").textContent = "Cargando compras desde Mercado Público…";
     return;
   }
-  $("contador-texto").innerHTML = `<b>${num(data.n_compras)}</b> compras · <b>${clp(data.presupuesto_total)}</b> en presupuesto · <b>${num(data.n_adjudicadas)}</b> adjudicadas <span style="color:var(--cream-2)">— municipalidades RM, últimos 7 días</span>`;
+  const { data: d } = await sb.from("compras").select("fecha_publicacion").eq("tipo_institucion", "municipalidad").gte("fecha_publicacion", SEMANA).order("fecha_publicacion").limit(1);
+  const desde = d?.[0]?.fecha_publicacion;
+  const completo = desde && new Date(desde.replace(" ", "T")) < new Date(SEMANA + "T03:00");
+  const rango = completo ? "últimos 7 días" : `desde el ${new Date(desde.replace(" ", "T")).toLocaleString("es-CL", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} (cargando hacia atrás)`;
+  $("contador-texto").innerHTML = `<b>${num(data.n_compras)}</b> compras · <b>${clp(data.presupuesto_total)}</b> en presupuesto · <b>${num(data.n_adjudicadas)}</b> adjudicadas <span style="color:var(--cream-2)">— municipalidades RM, ${rango}</span>`;
   if (data.ultima_carga) $("ultima").textContent = new Date(data.ultima_carga).toLocaleString("es-CL");
 }
 
@@ -85,10 +89,14 @@ async function cargarFeed() {
 }
 
 // ---------- Comuna ----------
-let resumen = [];
+let resumen = [], dueloTocado = false;
 async function cargarResumen() {
   const { data } = await sb.from("ranking_comunas").select("*");
   resumen = data ?? [];
+  if (!dueloTocado && resumen.length >= 2) {
+    const [x, y] = [...resumen].sort((p, q) => q.n_compras - p.n_compras);
+    $("duelo-a").value = x.comuna; $("duelo-b").value = y.comuna;
+  }
   pintarDuelo();
   pintarRanking();
 }
@@ -102,10 +110,21 @@ async function abrirComuna(nombre, push = true) {
   $("comuna-stats").innerHTML = "";
   document.title = `${nombre} · ¿Qué compró tu muni? · Comuna Licita`;
   if (push) history.pushState({}, "", `/comuna/${slug(nombre)}`);
-  const [{ data: r }, { data: top }] = await Promise.all([
+  $("comuna-patrones").innerHTML = "";
+  const [{ data: r }, { data: top }, { data: pats }] = await Promise.all([
     sb.from("resumen_comuna").select("*").eq("comuna", nombre).maybeSingle(),
     sb.from("top_compras_comuna").select("*").eq("comuna", nombre).order("rn"),
+    sb.from("patrones_revisar").select("*").eq("comuna", nombre).order("veces", { ascending: false }).limit(8),
   ]);
+  const titulo = (p) => p.patron === "presupuesto_repetido" ? `${clp(p.monto)} repetido ${p.veces} veces el mismo día`
+    : p.patron === "cerca_del_tope" ? `${p.veces} compras cerca del tope de Compra Ágil el mismo día`
+    : `Adjudicado ${clp(p.monto)}, sobre el presupuesto`;
+  $("comuna-patrones").innerHTML = pats?.length ? pats.map((p) => `<article class="patron">
+      <p class="patron-t">${titulo(p)}</p>
+      <p class="patron-m">${new Date(p.dia + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "short" })} · ${p.codigos.slice(0, 4).map(esc).join(", ")}${p.codigos.length > 4 ? "…" : ""}</p>
+      <p class="patron-e"><b>Por qué podría ser normal:</b> ${esc(p.posible_explicacion)}</p>
+      <p class="patron-n">Patrón para revisar, no una acusación.</p></article>`).join("")
+    : `<p class="vacio">Sin patrones a revisar en lo cargado esta semana.</p>`;
   $("comuna-stats").innerHTML = r ? `
     <div><b>${num(r.n_compras)}</b><span>compras</span></div>
     <div><b>${clp(r.presupuesto_total)}</b><span>en presupuesto</span></div>
@@ -147,7 +166,7 @@ const opts = COMUNAS.map((c) => `<option>${c}</option>`).join("");
 $("comuna").insertAdjacentHTML("beforeend", opts);
 $("duelo-a").innerHTML = opts; $("duelo-b").innerHTML = opts;
 $("duelo-a").value = "Maipú"; $("duelo-b").value = "Las Condes";
-$("duelo-a").onchange = $("duelo-b").onchange = pintarDuelo;
+$("duelo-a").onchange = $("duelo-b").onchange = () => { dueloTocado = true; pintarDuelo(); };
 $("comuna").onchange = (e) => abrirComuna(e.target.value);
 $("compartir").onclick = async () => { await navigator.clipboard.writeText(location.href); $("compartir").textContent = "¡Link copiado!"; setTimeout(() => ($("compartir").textContent = "Copiar link"), 2000); };
 $("feed").innerHTML = esqueletos(6);
@@ -159,6 +178,24 @@ const desdeUrl = () => {
   abrirComuna(c || "", false);
 };
 window.addEventListener("popstate", desdeUrl);
+
+// ---------- Búsqueda ----------
+let tb;
+async function buscar() {
+  const q = $("q").value.trim(), est = $("f-estado").value, pr = $("f-presupuesto").value;
+  if (!q && !est && !pr) { $("resultados").innerHTML = ""; $("res-info").textContent = ""; return; }
+  let query = sb.from("compras").select("*", { count: "exact" }).eq("tipo_institucion", "municipalidad").gte("fecha_publicacion", SEMANA);
+  if (q) query = query.ilike("nombre", `%${q.replace(/[%_,()]/g, " ")}%`);
+  if (est) query = query.eq("estado", est);
+  if (pr) { const [lo, hi] = pr.split("-").map(Number); query = query.gte("presupuesto_clp", lo); if (hi) query = query.lt("presupuesto_clp", hi); }
+  $("res-info").textContent = "Buscando…";
+  const { data, count } = await query.order("presupuesto_clp", { ascending: false, nullsFirst: false }).limit(24);
+  $("res-info").textContent = count ? `${num(count)} compras${count > 24 ? " · mostrando las 24 con mayor presupuesto" : ""}` : "Nada por aquí. Prueba otra palabra.";
+  $("resultados").innerHTML = (data ?? []).map((c) => boleta(c)).join("");
+}
+$("q").oninput = () => { clearTimeout(tb); tb = setTimeout(buscar, 350); };
+$("f-estado").onchange = $("f-presupuesto").onchange = buscar;
+document.querySelectorAll("[data-q]").forEach((b) => (b.onclick = () => { $("q").value = b.dataset.q; buscar(); }));
 
 cargarTotales(); cargarDestacada(); cargarFeed(); cargarResumen(); desdeUrl();
 

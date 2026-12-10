@@ -48,6 +48,39 @@
       <p class="nota">Compras Ágiles: las compras menores del día a día. “Presupuesto” es lo que informó el municipio, no lo pagado.</p>
       <h3>Las 10 con mayor presupuesto</h3>
       <div class="boletas" id="comuna-top"></div>
+      <h3>Patrones a revisar</h3>
+      <p class="nota">Señales que vale la pena mirar con calma. Casi siempre tienen una explicación legítima.</p>
+      <div class="patrones" id="comuna-patrones"></div>
+    </section>
+
+    <section class="buscar">
+      <h2>Busca qué se compró</h2>
+      <div class="buscador">
+        <input id="q" type="search" placeholder="juguetes, navidad, ambulancia…" aria-label="Buscar por nombre de la compra" autocomplete="off">
+        <select id="f-estado" aria-label="Estado">
+          <option value="">Todos los estados</option>
+          <option value="publicada">Abierta</option>
+          <option value="cerrada">Cerrada</option>
+          <option value="proveedor_seleccionado">Adjudicada</option>
+          <option value="desierta">Desierta</option>
+          <option value="cancelada">Cancelada</option>
+        </select>
+        <select id="f-presupuesto" aria-label="Presupuesto">
+          <option value="">Cualquier presupuesto</option>
+          <option value="0-1000000">Hasta $1 M</option>
+          <option value="1000000-3000000">$1 M a $3 M</option>
+          <option value="3000000-">Más de $3 M</option>
+        </select>
+      </div>
+      <div class="chips">
+        <button type="button" data-q="navidad">navidad</button>
+        <button type="button" data-q="juguete">juguetes</button>
+        <button type="button" data-q="fiesta">fiesta</button>
+        <button type="button" data-q="ambulancia">ambulancia</button>
+        <button type="button" data-q="show">show</button>
+      </div>
+      <p class="res-info" id="res-info" aria-live="polite"></p>
+      <div class="boletas" id="resultados"></div>
     </section>
 
     <section class="destacada">
