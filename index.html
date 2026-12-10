@@ -7,14 +7,76 @@
   <meta name="description" content="¿Qué compró tu muni esta semana? Las compras menores de las municipalidades de Santiago, una por una. Datos reales de Compra Ágil, Mercado Público.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <meta property="og:title" content="Comuna Licita · ¿Qué compró tu muni?">
-  <meta property="og:description" content="Las compras menores de las municipalidades de Santiago, una por una. Datos reales de Compra Ágil.">
+  <meta property="og:description" content="¿Qué compró tu muni esta semana? Las compras menores de las municipalidades de Santiago, una por una. Datos reales de Compra Ágil.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#14110f">
+  <meta property="og:image" content="/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#16130f">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
 </head>
-<body style="background:#14110f;color:#f4efe3;font-family:system-ui;display:grid;place-items:center;min-height:100vh;margin:0">
-  <main style="text-align:center;padding:2rem">
+<body>
+  <header class="hero">
+    <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"> Comuna Licita</a>
     <h1>¿Qué compró tu muni esta semana?</h1>
-    <p>Cargando compras desde Mercado Público…</p>
+    <p class="bajada">Las compras menores de las municipalidades de Santiago, una por una. Datos reales de Compra Ágil, Mercado Público.</p>
+    <label class="selector">
+      <span class="sr">Elige tu comuna</span>
+      <select id="comuna">
+        <option value="">Elige tu comuna…</option>
+      </select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </label>
+    <p class="contador" id="contador" aria-live="polite">
+      <span class="vivo"></span>
+      <span id="contador-texto">Cargando compras desde Mercado Público…</span>
+    </p>
+  </header>
+
+  <main>
+    <section id="vista-comuna" class="comuna" hidden>
+      <div class="comuna-head">
+        <h2 id="comuna-titulo"></h2>
+        <button class="btn-ghost" id="compartir" type="button">Copiar link</button>
+      </div>
+      <div class="stats" id="comuna-stats"></div>
+      <p class="nota">Compras Ágiles: las compras menores del día a día. “Presupuesto” es lo que informó el municipio, no lo pagado.</p>
+      <h3>Las 10 con mayor presupuesto</h3>
+      <div class="boletas" id="comuna-top"></div>
+    </section>
+
+    <section class="destacada">
+      <h2>La compra de la semana</h2>
+      <div id="destacada"></div>
+    </section>
+
+    <section class="feed">
+      <h2><span class="vivo"></span> Entrando ahora</h2>
+      <div class="boletas" id="feed"></div>
+    </section>
+
+    <section class="duelo" id="duelo">
+      <h2>¿Quién compra más: <em id="duelo-a-t">Maipú</em> o <em id="duelo-b-t">Las Condes</em>?</h2>
+      <div class="duelo-selects">
+        <select id="duelo-a" aria-label="Primera comuna"></select>
+        <span class="vs">vs</span>
+        <select id="duelo-b" aria-label="Segunda comuna"></select>
+      </div>
+      <div class="duelo-grid" id="duelo-grid"></div>
+      <h3>Ranking de la semana</h3>
+      <ol class="ranking" id="ranking"></ol>
+    </section>
   </main>
+
+  <footer>
+    <p>Fuente: API pública de Mercado Público (ChileCompra), Compra Ágil, Región Metropolitana. Última actualización: <span id="ultima">—</span>.</p>
+    <p><strong>Solo Compras Ágiles (compras menores); no es el gasto total.</strong> Lo grande va por licitaciones, convenio marco o trato directo.</p>
+    <p>Esto muestra patrones para revisar, no acusaciones. La mayoría de las compras tiene una explicación legítima.</p>
+    <p><a href="https://github.com/maxisantibanez/comuna-licita">Código en GitHub</a> · Hecho en el Supabase Builder Day, Santiago.</p>
+  </footer>
+
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

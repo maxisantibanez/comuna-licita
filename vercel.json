@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/comuna/:slug", "destination": "/index.html" }]
+}
