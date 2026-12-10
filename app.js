@@ -29,7 +29,7 @@ function boleta(c, { grande = false, nueva = false } = {}) {
     <hr>
     <dl>
       ${c.estado === "proveedor_seleccionado" && c.monto_adjudicado_clp ? `<dt>Adjudicado</dt><dd>${clp(c.monto_adjudicado_clp)}</dd>` : ""}
-      <dt>Ofertas</dt><dd>${c.total_ofertas ?? "—"}${c.ofertas_provisionales && c.estado !== "proveedor_seleccionado" ? " (provisional)" : ""}</dd>
+      <dt>Ofertas</dt><dd>${c.total_ofertas ?? "—"}${c.ofertas_provisionales && ["publicada", "cerrada"].includes(c.estado) ? " (provisional)" : ""}</dd>
       <dt>Publicada</dt><dd>${fecha(c.fecha_publicacion)}</dd>
       <dt>Comprador</dt><dd>${esc(c.institucion_nombre)}</dd>
     </dl>
@@ -61,7 +61,8 @@ async function cargarTotales() {
 async function cargarDestacada() {
   const { data } = await muniSemana().order("presupuesto_clp", { ascending: false, nullsFirst: false }).limit(300);
   if (!data?.length) { $("destacada").innerHTML = `<div class="boleta grande esqueleto"></div>`; return; }
-  const c = data.find((x) => CURIOSAS.test(x.nombre)) ?? data[0];
+  const vivas = data.filter((x) => !["desierta", "cancelada"].includes(x.estado));
+  const c = vivas.find((x) => CURIOSAS.test(x.nombre)) ?? vivas[0] ?? data[0];
   $("destacada").innerHTML = boleta(c, { grande: true });
 }
 
