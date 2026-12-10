@@ -14,16 +14,18 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image" content="https://comuna-licita.vercel.app/og.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#16130f">
+  <meta name="theme-color" content="#f5efe1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <header class="hero">
     <a class="brand" href="/"><img src="/favicon.svg" alt="" width="28" height="28"> Comuna Licita</a>
-    <h1>¿Qué compró tu muni esta semana?</h1>
+    <div class="hero-grid">
+    <div>
+    <h1>¿Qué compró <span class="subraya">tu muni<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14C40 6 90 4 130 9s50 4 67-2"/></svg></span> esta <span class="circulo">semana<svg viewBox="0 0 240 90" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18C90 2 200 4 228 34c14 26-50 48-120 48S6 72 10 46C14 26 60 10 150 8"/></svg></span>?</h1>
     <p class="bajada">Las compras menores de las municipalidades de Santiago, una por una. Datos reales de Compra Ágil, Mercado Público.</p>
     <label class="selector">
       <span class="sr">Elige tu comuna</span>
@@ -36,6 +38,9 @@
       <span class="vivo"></span>
       <span id="contador-texto">Cargando compras desde Mercado Público…</span>
     </p>
+    </div>
+    <img class="mascota" src="/don-recibo.svg" alt="Don Recibo, una boleta con lentes que sostiene un timbre" width="240" height="260">
+    </div>
   </header>
 
   <main>
@@ -51,6 +56,17 @@
       <h3>Patrones a revisar</h3>
       <p class="nota">Señales que vale la pena mirar con calma. Casi siempre tienen una explicación legítima.</p>
       <div class="patrones" id="comuna-patrones"></div>
+    </section>
+
+
+    <section class="destacada">
+      <h2 class="cinta">La compra de la semana</h2>
+      <div id="destacada"></div>
+    </section>
+
+    <section class="feed">
+      <h2 class="cinta cinta-azul"><span class="vivo"></span> Entrando ahora</h2>
+      <div class="boletas" id="feed"></div>
     </section>
 
     <section class="buscar">
@@ -83,16 +99,6 @@
       <div class="boletas" id="resultados"></div>
     </section>
 
-    <section class="destacada">
-      <h2>La compra de la semana</h2>
-      <div id="destacada"></div>
-    </section>
-
-    <section class="feed">
-      <h2><span class="vivo"></span> Entrando ahora</h2>
-      <div class="boletas" id="feed"></div>
-    </section>
-
     <section class="duelo" id="duelo">
       <h2>¿Quién compra más: <em id="duelo-a-t">Maipú</em> o <em id="duelo-b-t">Las Condes</em>?</h2>
       <div class="duelo-selects">
@@ -109,7 +115,8 @@
   <footer>
     <p>Fuente: API pública de Mercado Público (ChileCompra), Compra Ágil, Región Metropolitana. Última actualización: <span id="ultima">—</span>.</p>
     <p><strong>Solo Compras Ágiles (compras menores); no es el gasto total.</strong> Lo grande va por licitaciones, convenio marco o trato directo.</p>
-    <p>Esto muestra patrones para revisar, no acusaciones. La mayoría de las compras tiene una explicación legítima.</p>
+    <div class="pie-mascota"><img src="/don-recibo.svg" alt="" width="96" height="104"><p>Esto muestra patrones para revisar, no acusaciones. La mayoría de las compras tiene una explicación legítima.</p></div>
+    <p><strong>Proyecto independiente. No afiliado a ningún organismo público.</strong></p>
     <p><a href="https://github.com/maxisantibanez/comuna-licita">Código en GitHub</a> · Hecho en el Supabase Builder Day, Santiago.</p>
   </footer>
 

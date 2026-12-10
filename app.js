@@ -21,7 +21,7 @@ const SEMANA = (() => { const d = new Date(); d.setDate(d.getDate() - 6); return
 const muniSemana = () => sb.from("compras").select("*").eq("tipo_institucion", "municipalidad").gte("fecha_publicacion", SEMANA);
 
 function boleta(c, { grande = false, nueva = false } = {}) {
-  return `<article class="boleta${grande ? " grande" : ""}${nueva ? " nueva" : ""}" data-codigo="${esc(c.codigo)}">
+  return `<article class="boleta${grande ? " grande" : ""}${nueva ? " nueva" : ""}" data-codigo="${esc(c.codigo)}"><div class="papel">
     <div class="top"><span>${esc(c.comuna ?? "RM")}</span><span class="estado ${esc(c.estado)}">${ESTADOS[c.estado] ?? esc(c.estado)}</span></div>
     <p class="nombre">${esc(c.nombre)}</p>
     <div class="monto">${clp(c.presupuesto_clp)}</div>
@@ -37,9 +37,9 @@ function boleta(c, { grande = false, nueva = false } = {}) {
     ${c.productos?.length ? `<hr><ul class="productos">${c.productos.slice(0, 4).map((p) => `<li><span>${esc(p.nombre)}</span><span>${p.cantidad ?? ""} ${esc(p.unidad ?? "")}</span></li>`).join("")}</ul>` : ""}
     ${c.productos ? "" : `<button class="investigar" type="button" data-investigar="${esc(c.codigo)}">Investigar esta compra</button>`}
     <div class="codigo"><span>${esc(c.codigo)}</span><button class="copiar" type="button" data-copiar="${esc(c.codigo)}" title="Búscalo en mercadopublico.cl">copiar código</button></div>
-  </article>`;
+  </div></article>`;
 }
-const esqueletos = (n) => Array.from({ length: n }, () => `<div class="boleta esqueleto"></div>`).join("");
+const esqueletos = (n) => `<div class="cargando"><img src="/don-recibo.svg" alt="" width="72" height="78"><p>Don Recibo está revisando las compras…</p></div>` + Array.from({ length: n }, () => `<div class="boleta esqueleto"><div class="papel"></div></div>`).join("");
 
 document.addEventListener("click", async (e) => {
   const inv = e.target.closest("[data-investigar]");
@@ -69,14 +69,14 @@ async function cargarTotales() {
   const desde = d?.[0]?.fecha_publicacion;
   const completo = desde && new Date(desde.replace(" ", "T")) < new Date(SEMANA + "T03:00");
   const rango = completo ? "últimos 7 días" : `desde el ${new Date(desde.replace(" ", "T")).toLocaleString("es-CL", { weekday: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })} (cargando hacia atrás)`;
-  $("contador-texto").innerHTML = `<b>${num(data.n_compras)}</b> compras · <b>${clp(data.presupuesto_total)}</b> en presupuesto · <b>${num(data.n_adjudicadas)}</b> adjudicadas <span style="color:var(--cream-2)">— municipalidades RM, ${rango}</span>`;
+  $("contador-texto").innerHTML = `<b>${num(data.n_compras)}</b> compras · <b>${clp(data.presupuesto_total)}</b> en presupuesto · <b>${num(data.n_adjudicadas)}</b> adjudicadas <span class="rango">— municipalidades RM, ${rango}</span>`;
   if (data.ultima_carga) $("ultima").textContent = new Date(data.ultima_carga).toLocaleString("es-CL");
 }
 
 // ---------- Compra de la semana ----------
 async function cargarDestacada() {
   const { data } = await muniSemana().order("presupuesto_clp", { ascending: false, nullsFirst: false }).limit(300);
-  if (!data?.length) { $("destacada").innerHTML = `<div class="boleta grande esqueleto"></div>`; return; }
+  if (!data?.length) { $("destacada").innerHTML = `<div class="boleta grande esqueleto"><div class="papel"></div></div>`; return; }
   const vivas = data.filter((x) => !["desierta", "cancelada"].includes(x.estado));
   const c = vivas.find((x) => CURIOSAS.test(x.nombre)) ?? vivas[0] ?? data[0];
   $("destacada").innerHTML = boleta(c, { grande: true });
@@ -147,8 +147,8 @@ function pintarDuelo() {
     ["% adjudicadas", (r) => r.n_compras ? r.n_adjudicadas / r.n_compras : 0, (_, r) => pct(r.n_adjudicadas, r.n_compras)],
     ["% desiertas o canceladas", (r) => r.n_compras ? r.n_desiertas_canceladas / r.n_compras : 0, (_, r) => pct(r.n_desiertas_canceladas, r.n_compras)],
   ];
-  const lado = (r, otro) => `<article class="boleta"><div class="top"><span>Duelo</span><span>semana</span></div>
-    <p class="nombre">${esc(r.comuna)}</p><hr><dl>${filas.map(([l, v, f]) => `<dt>${l}</dt><dd class="${v(r) > v(otro) ? "gana" : ""}"><b>${f(v(r), r)}</b></dd>`).join("")}</dl></article>`;
+  const lado = (r, otro) => `<article class="boleta"><div class="papel"><div class="top"><span>Duelo</span><span>semana</span></div>
+    <p class="nombre">${esc(r.comuna)}</p><hr><dl>${filas.map(([l, v, f]) => `<dt>${l}</dt><dd class="${v(r) > v(otro) ? "gana" : ""}"><b>${f(v(r), r)}</b></dd>`).join("")}</dl></div></article>`;
   $("duelo-grid").innerHTML = lado(ra, rb) + lado(rb, ra);
 }
 
@@ -157,7 +157,7 @@ function pintarRanking() {
   const max = top[0]?.n_compras || 1;
   $("ranking").innerHTML = top.length ? top.map((r, i) => `<li><span class="n">${i + 1}</span><button type="button" data-comuna="${esc(r.comuna)}">${esc(r.comuna)}</button>
     <span>${num(r.n_compras)} · ${clp(r.presupuesto_total)}</span><span class="barra" style="width:${(100 * r.n_compras) / max}%"></span></li>`).join("")
-    : `<li class="vacio">Cargando compras desde Mercado Público…</li>`;
+    : `<li class="vacio">Don Recibo está revisando las compras…</li>`;
 }
 $("ranking").addEventListener("click", (e) => { const b = e.target.closest("[data-comuna]"); if (b) abrirComuna(b.dataset.comuna); });
 
@@ -170,7 +170,7 @@ $("duelo-a").onchange = $("duelo-b").onchange = () => { dueloTocado = true; pint
 $("comuna").onchange = (e) => abrirComuna(e.target.value);
 $("compartir").onclick = async () => { await navigator.clipboard.writeText(location.href); $("compartir").textContent = "¡Link copiado!"; setTimeout(() => ($("compartir").textContent = "Copiar link"), 2000); };
 $("feed").innerHTML = esqueletos(6);
-$("destacada").innerHTML = `<div class="boleta grande esqueleto"></div>`;
+$("destacada").innerHTML = `<div class="boleta grande esqueleto"><div class="papel"></div></div>`;
 
 const desdeUrl = () => {
   const m = location.pathname.match(/^\/comuna\/([^/]+)/);
@@ -203,7 +203,7 @@ cargarTotales(); cargarDestacada(); cargarFeed(); cargarResumen(); desdeUrl();
 let t;
 const refrescar = () => { clearTimeout(t); t = setTimeout(() => { cargarTotales(); cargarResumen(); cargarDestacada(); }, 1500); };
 sb.channel("compras").on("postgres_changes", { event: "INSERT", schema: "public", table: "compras", filter: "tipo_institucion=eq.municipalidad" }, ({ new: c }) => {
-  $("feed").querySelectorAll(".esqueleto").forEach((x) => x.remove());
+  $("feed").querySelectorAll(".esqueleto, .cargando").forEach((x) => x.remove());
   $("feed").insertAdjacentHTML("afterbegin", boleta(c, { nueva: true }));
   [...$("feed").children].slice(12).forEach((x) => x.remove());
   refrescar();
