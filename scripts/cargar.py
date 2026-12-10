@@ -1,5 +1,5 @@
 """Carga Compras Ágiles de la RM a Supabase: hoy por ventanas de 1 hora (más reciente primero), luego días anteriores.
-Uso: python scripts/cargar.py [dias=7]
+Uso: python scripts/cargar.py [dias=7] [hasta=AAAA-MM-DDTHH:MM, para reanudar]
 """
 import re, sys, time, unicodedata
 from datetime import datetime, timedelta
@@ -123,8 +123,9 @@ def cargar_ventana(desde, hasta):
 
 def main():
     dias = int(sys.argv[1]) if len(sys.argv) > 1 else 7
-    ahora = datetime.now().replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
-    inicio = ahora.replace(hour=0) - timedelta(days=dias - 1)
+    ahora = datetime.fromisoformat(sys.argv[2]) if len(sys.argv) > 2 else datetime.now().replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+    hoy = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
+    inicio = hoy - timedelta(days=dias - 1)
     print(f"Plan: {dias} días en ventanas de 1h ≈ {int((ahora - inicio).total_seconds() // 3600)} ventanas, ~2-3 solicitudes por hora hábil")
     hasta, t0 = ahora, time.time()
     while hasta > inicio:
