@@ -20,6 +20,53 @@ const fecha = (f) => f ? new Date(f.replace(" ", "T")).toLocaleString("es-CL", {
 const SEMANA = (() => { const d = new Date(); d.setDate(d.getDate() - 6); return d.toLocaleDateString("sv-SE"); })();
 const muniSemana = () => sb.from("compras").select("*").eq("tipo_institucion", "municipalidad").gte("fecha_publicacion", SEMANA);
 
+const cache = new Map();
+const norm = (s) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, "");
+const CAIDAS = ["cancelada", "desierta"];
+function agrupar(xs, k) { const m = new Map(); xs.forEach((x) => { const key = k(x); m.has(key) ? m.get(key).push(x) : m.set(key, [x]); }); return m; }
+// Una compra cancelada o desierta que se republicó (mismo nombre normalizado y presupuesto) cuenta una sola vez
+function sinRepublicadas(rows) {
+  const out = [];
+  for (const g of agrupar(rows, (c) => norm(c.nombre) + "|" + c.presupuesto_clp).values()) {
+    if (g.length < 2 || !g.some((c) => CAIDAS.includes(c.estado))) { out.push(...g); continue; }
+    const vivas = g.filter((c) => !CAIDAS.includes(c.estado));
+    const elegidas = vivas.length ? vivas : [g.sort((x, y) => (y.fecha_publicacion ?? "").localeCompare(x.fecha_publicacion ?? ""))[0]];
+    elegidas.forEach((c) => out.push({ ...c, republicada: g.length - elegidas.length }));
+  }
+  return out;
+}
+const TOPE = 6000000;
+function calcularPatrones(rows) {
+  const out = [];
+  for (const [dia, cs] of agrupar(rows, (c) => (c.fecha_publicacion ?? "").slice(0, 10))) {
+    for (const [monto, g] of agrupar(cs.filter((c) => c.presupuesto_clp), (c) => c.presupuesto_clp)) {
+      if (g.length >= 4) out.push({ dia, compras: g, titulo: `${clp(monto)} repetido ${g.length} veces el mismo día`,
+        explicacion: "Compras parecidas para distintas unidades (colegios, CESFAM) o un presupuesto estándar. Un monto redondo por sí solo no dice nada." });
+    }
+    const tope = cs.filter((c) => c.presupuesto_clp >= TOPE);
+    if (tope.length >= 2) out.push({ dia, compras: tope, titulo: `${tope.length} compras cerca del tope de Compra Ágil el mismo día`,
+      explicacion: "Necesidades distintas que justo cuestan cerca del límite, o un mismo evento con varios proveedores (escenario, baños, seguridad)." });
+  }
+  rows.filter((c) => c.estado === "proveedor_seleccionado" && c.monto_adjudicado_clp > c.presupuesto_clp).forEach((c) =>
+    out.push({ dia: (c.fecha_publicacion ?? "").slice(0, 10), compras: [c], titulo: `Adjudicado ${clp(c.monto_adjudicado_clp)}, sobre un presupuesto de ${clp(c.presupuesto_clp)}`,
+      explicacion: "El presupuesto suele informarse neto y lo cotizado incluye IVA y despacho." }));
+  return out.sort((x, y) => y.compras.length - x.compras.length).slice(0, 8);
+}
+const mini = (c) => `<button class="mini" type="button" data-abrir="${esc(c.codigo)}">
+    <span class="mini-n">${esc(c.nombre)}</span>
+    <span class="mini-f"><b>${clp(c.presupuesto_clp)}</b><span class="estado ${esc(c.estado)}">${ESTADOS[c.estado] ?? esc(c.estado)}</span></span>
+    <span class="mini-c">${esc(c.codigo)}${c.republicada ? ` · republicada (${c.republicada} anterior${c.republicada > 1 ? "es" : ""} sin contar)` : ""}</span></button>`;
+function pintarPatrones(rows) {
+  const pats = calcularPatrones(rows);
+  $("comuna-patrones").innerHTML = pats.length ? pats.map((p) => `<article class="patron">
+      <p class="patron-t">${p.titulo}</p>
+      <p class="patron-m">${new Date(p.dia + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "short" })}</p>
+      <div class="pila">${p.compras.slice(0, 5).map(mini).join("")}${p.compras.length > 5 ? `<p class="pila-mas">y ${p.compras.length - 5} más</p>` : ""}</div>
+      <p class="patron-e"><b>Por qué podría ser normal:</b> ${p.explicacion}</p>
+      <p class="patron-n">Patrón para revisar, no una acusación.</p></article>`).join("")
+    : `<p class="vacio">Sin patrones a revisar en lo cargado esta semana.</p>`;
+}
+
 const solicitudes = new Map();
 function investigacion(c) {
   const adj = c.estado === "proveedor_seleccionado";
@@ -54,6 +101,12 @@ function boleta(c, { grande = false, nueva = false } = {}) {
 const esqueletos = (n) => `<div class="cargando"><img src="/don-recibo.svg" alt="" width="72" height="78"><p>Don Recibo está revisando las compras…</p></div>` + Array.from({ length: n }, () => `<div class="boleta esqueleto"><div class="papel"></div></div>`).join("");
 
 document.addEventListener("click", async (e) => {
+  const ab = e.target.closest("[data-abrir]");
+  if (ab && cache.has(ab.dataset.abrir)) {
+    $("modal-body").innerHTML = boleta(cache.get(ab.dataset.abrir), { grande: true });
+    $("modal").showModal();
+    return;
+  }
   const inv = e.target.closest("[data-investigar]");
   if (inv) {
     inv.disabled = true;
@@ -126,20 +179,14 @@ async function abrirComuna(nombre, push = true) {
   document.title = `${nombre} · ¿Qué compró tu muni? · Comuna Licita`;
   if (push) history.pushState({}, "", `/comuna/${slug(nombre)}`);
   $("comuna-patrones").innerHTML = "";
-  const [{ data: r }, { data: top }, { data: pats }] = await Promise.all([
+  const [{ data: r }, { data: top }, { data: todas }] = await Promise.all([
     sb.from("resumen_comuna").select("*").eq("comuna", nombre).maybeSingle(),
     sb.from("top_compras_comuna").select("*").eq("comuna", nombre).order("rn"),
-    sb.from("patrones_revisar").select("*").eq("comuna", nombre).order("veces", { ascending: false }).limit(8),
+    muniSemana().eq("comuna", nombre).limit(2000),
   ]);
-  const titulo = (p) => p.patron === "presupuesto_repetido" ? `${clp(p.monto)} repetido ${p.veces} veces el mismo día`
-    : p.patron === "cerca_del_tope" ? `${p.veces} compras cerca del tope de Compra Ágil el mismo día`
-    : `Adjudicado ${clp(p.monto)}, sobre el presupuesto`;
-  $("comuna-patrones").innerHTML = pats?.length ? pats.map((p) => `<article class="patron">
-      <p class="patron-t">${titulo(p)}</p>
-      <p class="patron-m">${new Date(p.dia + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "short" })} · ${p.codigos.slice(0, 4).map(esc).join(", ")}${p.codigos.length > 4 ? "…" : ""}</p>
-      <p class="patron-e"><b>Por qué podría ser normal:</b> ${esc(p.posible_explicacion)}</p>
-      <p class="patron-n">Patrón para revisar, no una acusación.</p></article>`).join("")
-    : `<p class="vacio">Sin patrones a revisar en lo cargado esta semana.</p>`;
+  (todas ?? []).forEach((c) => cache.set(c.codigo, c));
+  const unicas = sinRepublicadas(todas ?? []);
+  pintarPatrones(unicas);
   $("comuna-stats").innerHTML = r ? `
     <div><b>${num(r.n_compras)}</b><span>compras</span></div>
     <div><b>${clp(r.presupuesto_total)}</b><span>en presupuesto</span></div>
